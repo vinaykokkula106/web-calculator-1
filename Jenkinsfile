@@ -16,11 +16,34 @@ pipeline {
         }
         stage ('quality-analysis') {
             steps {
-                withCredentials([
-                    string(credentialsId: 'sonar-token',
-                    variable: 'SONAR_TOKEN')
-                    ]) {
-                   sh "mvn clean verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.host.url=http://16.178.149.64:9000 -Dsonar.token=sqa_fc6beb80cf395c10a47e8d048b6f3ea839cfc321"
+                withSonarQubeEnv(
+                    installationName: 'sonar',
+                    credentialsId: 'sonar-token')
+                    {
+                   sh "mvn clean verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar"
+                    }
+            }
+        }
+        stage ('quality-analysis-sonar2') {
+            steps {
+                withSonarQubeEnv(
+                    installationName: 'sonar2',
+                    credentialsId: 'sonar-token2')
+            {
+                sh "mvn clean verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar"
+            }
+            }
+        }
+        stage("publish-to-nexus"){
+            steps{
+                withCredentials([usernamePassword(
+                    credentialsId: 'nexus',
+                    usernameVariable:'NEXUS_USERNAME',
+                    passwordVariable: 'NEXUS_PASSWORD'
+                    )]){
+                        sh '''
+                        mvn deploy -s settings.xml
+                        '''
                     }
             }
         }
